@@ -11,6 +11,8 @@
 
 见 [使用手册](https://sealdice.github.io/sealdice-manual-next/)。
 
+插件开发：[余烬核心实例 `seal.inst`](docs/js-seal-inst.md)。
+
 ## Scardice Project
 
 - [核心](https://github.com/Scardice/Scardice-core)（本仓库）：Go 后端代码仓库，也作为余烬的主仓库，Bug 可反馈在该仓库的 issue 中；
