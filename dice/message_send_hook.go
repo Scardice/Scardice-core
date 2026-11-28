@@ -144,6 +144,8 @@ func prepareOutboundText(ctx *MsgContext, endpoint *EndPointInfo, targetID, text
 		outgoing.Message = text
 		decision := origin.callBefore(d, ext, ctx, outgoing, flag)
 		switch decision.action {
+		case messagePreprocessNoop:
+			continue
 		case messagePreprocessRewrite:
 			text = decision.message
 		case messagePreprocessIntercept:
@@ -193,7 +195,7 @@ func (origin *sendOrigin) notifyGroup(g *GroupInfo, ctx *MsgContext, msg *Messag
 func (origin *sendOrigin) sendText(adapter PlatformAdapter, ctx *MsgContext, id, text, flag string, group bool) {
 	if group {
 		if scoped, ok := adapter.(interface {
-			sendToGroup(*MsgContext, string, string, string, *sendOrigin)
+			sendToGroup(ctx *MsgContext, groupID, text, flag string, origin *sendOrigin)
 		}); origin != nil && ok {
 			scoped.sendToGroup(ctx, id, text, flag, origin)
 			return
@@ -202,7 +204,7 @@ func (origin *sendOrigin) sendText(adapter PlatformAdapter, ctx *MsgContext, id,
 		return
 	}
 	if scoped, ok := adapter.(interface {
-		sendToPerson(*MsgContext, string, string, string, *sendOrigin)
+		sendToPerson(ctx *MsgContext, userID, text, flag string, origin *sendOrigin)
 	}); origin != nil && ok {
 		scoped.sendToPerson(ctx, id, text, flag, origin)
 		return
@@ -213,14 +215,14 @@ func (origin *sendOrigin) sendText(adapter PlatformAdapter, ctx *MsgContext, id,
 func (origin *sendOrigin) sendForward(sender forwardMsgSender, ctx *MsgContext, id string, nodes []message.ForwardNode, group bool) bool {
 	if group {
 		if scoped, ok := sender.(interface {
-			sendGroupForwardMsg(*MsgContext, string, []message.ForwardNode, *sendOrigin) bool
+			sendGroupForwardMsg(ctx *MsgContext, groupID string, nodes []message.ForwardNode, origin *sendOrigin) bool
 		}); origin != nil && ok {
 			return scoped.sendGroupForwardMsg(ctx, id, nodes, origin)
 		}
 		return sender.SendGroupForwardMsg(ctx, id, nodes)
 	}
 	if scoped, ok := sender.(interface {
-		sendPrivateForwardMsg(*MsgContext, string, []message.ForwardNode, *sendOrigin) bool
+		sendPrivateForwardMsg(ctx *MsgContext, userID string, nodes []message.ForwardNode, origin *sendOrigin) bool
 	}); origin != nil && ok {
 		return scoped.sendPrivateForwardMsg(ctx, id, nodes, origin)
 	}

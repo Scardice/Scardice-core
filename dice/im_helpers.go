@@ -160,14 +160,7 @@ func TryReplyToSenderMergedForward(ctx *MsgContext, msg *Message, title string, 
 		}
 	}
 
-	if ctx.AliasPrefixText != "" {
-		title = ctx.AliasPrefixText + title
-		ctx.AliasPrefixText = ""
-	}
-	if ctx.DelegateText != "" {
-		title = ctx.DelegateText + title
-		ctx.DelegateText = ""
-	}
+	title = consumeReplyPrefixes(ctx, title)
 
 	s, ok := ctx.EndPoint.Adapter.(forwardMsgSender)
 	if !ok {
@@ -462,16 +455,22 @@ func replyTarget(ctx *MsgContext, msg *Message, group bool) outboundTarget {
 	return outboundTarget{endpoint: ctx.EndPoint, id: id, group: group}
 }
 
-func consumeReplyPrefixes(ctx *MsgContext, text string) string {
-	if ctx.AliasPrefixText != "" {
-		text = ctx.AliasPrefixText + text
-		ctx.AliasPrefixText = ""
-	}
-	if ctx.DelegateText != "" {
-		text = ctx.DelegateText + text
+func (ctx *MsgContext) takeReplyPrefixes() (string, string) {
+	ctx.replyPrefixesMu.Lock()
+	delegate, prefix := ctx.DelegateText, ctx.AliasPrefixText
+	if delegate != "" {
 		ctx.DelegateText = ""
 	}
-	return text
+	if prefix != "" {
+		ctx.AliasPrefixText = ""
+	}
+	ctx.replyPrefixesMu.Unlock()
+	return delegate, prefix
+}
+
+func consumeReplyPrefixes(ctx *MsgContext, text string) string {
+	delegate, prefix := ctx.takeReplyPrefixes()
+	return delegate + prefix + text
 }
 
 func (origin *sendOrigin) replyRaw(ctx *MsgContext, msg *Message, text, flag string, group bool) {
@@ -484,8 +483,8 @@ func (origin *sendOrigin) replyChecked(ctx *MsgContext, msg *Message, text, flag
 	if filter {
 		var allowed bool
 		text, allowed = prepareOutboundText(ctx, target.endpoint, target.id, text, flag, group, origin)
-		// The reply is already composed; a hook cannot add an unchecked prefix.
-		ctx.AliasPrefixText, ctx.DelegateText = "", ""
+		// The reply is already composed; discard any prefix set by a hook.
+		ctx.takeReplyPrefixes()
 		if !allowed {
 			ctx.SetCommandReplied(true)
 			return

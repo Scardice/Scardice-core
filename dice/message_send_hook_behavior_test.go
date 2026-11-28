@@ -309,7 +309,7 @@ func TestBeforeMessageSendRewriteDoesNotBypassCensor(t *testing.T) {
 	d.CensorManager = &CensorManager{Censor: filter, DB: db}
 	d.Config.EnableCensor = true
 	d.Config.CensorMode = OnlyOutputReply
-	d.Config.CensorThresholds = map[censor.Level]int{censor.Warning: 0}
+	d.Config.CensorThresholds = nil
 	d.Config.CensorHandlers = nil
 	vm := goja.New()
 	ext := registerHookExt(d, "outbound-censor", func(_ *MsgContext, _ *OutgoingMessage, _ string) goja.Value {

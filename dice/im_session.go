@@ -914,6 +914,7 @@ type MsgContext struct {
 	CommandReplied  bool        `json:"-"`               // 当前命令是否已通过统一回复路径发出消息
 
 	commandRepliedMu  sync.RWMutex
+	replyPrefixesMu   sync.Mutex
 	deckDepth         int                                         // 抽牌递归深度
 	DeckPools         map[*DeckInfo]map[string]*ShuffleRandomPool // 不放回抽取的缓存
 	diceExprOverwrite string                                      // 默认骰表达式覆盖

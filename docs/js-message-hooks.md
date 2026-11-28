@@ -19,6 +19,7 @@
 | `platform`、`sender` | 实际发送平台和机器人身份 |
 
 `flag` 保持原发送标记。只读取钩子的返回值；直接改写 `outgoing` 不会修改文本或目标。
+赋值 `ctx.delegateText` 不会改写本条消息。替换文本时如果要保留原有前缀，可以直接从 `outgoing.message` 改写。
 
 | 返回值 | 行为 |
 |---|---|
